@@ -184,6 +184,31 @@ test("holdings: stored per account with the fresher price, lots added up, snapsh
   assert.match(r3.error!, /INTERNAL_SERVER_ERROR/);
 });
 
+test("missing quantities, prices and amounts from the institution don't fail the sync", async () => {
+  db.exec(`INSERT INTO items (item_id, access_token, institution) VALUES ('i4','tok4','Vanguard')`);
+  stub("accounts.get", () => ({ accounts: [
+    { account_id: "roth", name: "Roth", mask: "6", type: "investment", subtype: "roth", balances: { current: 900, available: null, iso_currency_code: "USD" } },
+  ] }));
+  const base = { account_id: "roth", institution_price_as_of: "2026-10-20", cost_basis: null, iso_currency_code: "USD" };
+  stub("investments.getHoldings", () => ({
+    holdings: [
+      { ...base, security_id: "a", quantity: 3, institution_price: 100, institution_value: null },   // value from quantity × price
+      { ...base, security_id: "b", quantity: null, institution_price: 10, institution_value: 600 }, // no quantity: skipped
+      { ...base, security_id: "c", quantity: 5, institution_price: null, institution_value: null }, // no value: skipped
+    ],
+    securities: [{ security_id: "a", type: "etf" }, { security_id: "b", type: "etf" }, { security_id: "c", type: "etf" }],
+  }));
+  stubPage("investments.getTransactions", () => ({ investment_transactions: [
+    { investment_transaction_id: "n1", account_id: "roth", date: "2026-10-02", name: null, type: "buy", subtype: "buy", amount: null, quantity: 1, price: 100, security_id: "a" },
+  ], total_investment_transactions: 1 }));
+  const r = await syncItem({ item_id: "i4", access_token: "tok4", cursor: null });
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(db.prepare("SELECT security_id, quantity, value FROM holdings WHERE account_id = 'roth'").all().map((h: any) => ({ ...h })),
+    [{ security_id: "a", quantity: 3, value: 300 }]);
+  assert.equal((db.prepare("SELECT amount FROM investment_transactions WHERE investment_transaction_id = 'n1'").get() as any).amount, 0);
+  stubPage("investments.getTransactions", () => ({ investment_transactions: [], total_investment_transactions: 0 }));
+});
+
 test("items without investment accounts never call the holdings endpoint", async () => {
   stub("accounts.get", () => ({ accounts: [
     { account_id: "cash", name: "Checking", mask: "1", type: "depository", subtype: "checking", balances: { current: 10, available: 9, iso_currency_code: "USD" } },

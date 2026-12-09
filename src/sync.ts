@@ -150,7 +150,7 @@ async function syncInvestmentTransactions(item: SyncItem, accounts: InvestmentAc
     db.prepare(`DELETE FROM investment_transactions WHERE account_id IN (${inList}) AND date >= ?`).run(...ids, start);
     for (const t of fetched) {
       upsertInvTx.run(
-        t.investment_transaction_id, t.account_id, t.date, t.name, t.type ?? null, t.subtype ?? null, t.amount,
+        t.investment_transaction_id, t.account_id, t.date, t.name ?? null, t.type ?? null, t.subtype ?? null, t.amount ?? 0,
         t.quantity ?? null, t.price ?? null, t.fees ?? null, t.security_id ?? null, t.iso_currency_code ?? t.unofficial_currency_code ?? null,
       );
     }
@@ -176,14 +176,19 @@ const INVESTMENTS_UNAVAILABLE = new Set([
 
 const isCash = (s: Plaid.Security | undefined) => !!s?.is_cash_equivalent || s?.type === "cash";
 
-/** Price and value of a position: the broker's, unless the security's market close is more recent (cash is always the broker's). */
-function pricing(h: Plaid.Holding, s: Plaid.Security | undefined) {
+/**
+ * Price and value of a position: the broker's, unless the security's market close is more recent (cash is always the
+ * broker's). Plaid can return null quantity, price or value when the institution doesn't provide them; value is then
+ * quantity × price if both are known, else null.
+ */
+function pricing(h: Plaid.Holding & { quantity: number }, s: Plaid.Security | undefined) {
   const brokerAsOf = h.institution_price_as_of ?? h.institution_price_datetime?.slice(0, 10) ?? null;
   const close = s?.close_price, closeAsOf = s?.close_price_as_of ?? null;
   if (!isCash(s) && close != null && closeAsOf && (!brokerAsOf || closeAsOf > brokerAsOf)) {
     return { price: close, asOf: closeAsOf, value: h.quantity * close };
   }
-  return { price: h.institution_price, asOf: brokerAsOf, value: h.institution_value };
+  const price = h.institution_price;
+  return { price, asOf: brokerAsOf, value: h.institution_value ?? (price != null ? h.quantity * price : null) };
 }
 
 /**
@@ -211,7 +216,10 @@ async function syncHoldings(item: SyncItem, accountIds: string[]): Promise<numbe
     db.prepare(`DELETE FROM holdings WHERE account_id IN (${inList})`).run(...accountIds);
     db.prepare(`DELETE FROM holding_history WHERE account_id IN (${inList}) AND date = ?`).run(...accountIds, today);
     for (const h of holdings) {
-      const s = byId.get(h.security_id), p = pricing(h, s);
+      // A position without a quantity or a value can't be shown or counted in totals: leave it out.
+      if (h.quantity == null) continue;
+      const s = byId.get(h.security_id), p = pricing({ ...h, quantity: h.quantity }, s);
+      if (p.value == null) continue;
       upsert.run(
         h.account_id, h.security_id, s?.name ?? null, s?.ticker_symbol ?? null, s?.type ?? null, s?.sector ?? null,
         isCash(s) ? 1 : 0, h.quantity, p.price, p.asOf, p.value, h.cost_basis ?? null,

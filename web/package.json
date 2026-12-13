@@ -8,10 +8,10 @@
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "devDependencies": {
-    "@lucide/svelte": "1.89.0",
+    "@lucide/svelte": "1.91.0",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "svelte": "5.60.2",
-    "svelte-check": "4.7.9",
+    "svelte-check": "4.8.0",
     "typescript": "6.0.3",
     "vite": "8.4.2"
   }

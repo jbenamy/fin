@@ -2,7 +2,7 @@ FROM 1password/op:2.43.0 AS op
 
 FROM node:26.15.0-slim AS build
 WORKDIR /app
-RUN npm install -g pnpm@12.21.0
+RUN npm install -g pnpm@12.29.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY web/package.json ./web/
 RUN pnpm install --frozen-lockfile

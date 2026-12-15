@@ -18,6 +18,8 @@ RUN FIN_COMMIT=$FIN_COMMIT pnpm build && CI=true pnpm prune --prod
 FROM node:26.15.0-slim
 ENV NODE_ENV=production DATA_DIR=/data PORT=3000
 WORKDIR /app
+# Debian security fixes published since the node image was last rebuilt
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./

@@ -17,6 +17,9 @@ A small, read-only dashboard of account balances, transactions and investments a
   snapshot of every balance and position. Plaid has no history, so value-over-time and performance start at the first sync.
 - **Passkey sign-in:** no passwords and no user accounts. Add devices with one-time invite links.
 - Works on phones: the sidebar becomes a top bar and bottom tabs.
+- **Installable app:** install Fin from the browser (Chrome/Edge: the install icon in the address bar; Android:
+  **Add to home screen**; iPhone: Share → **Add to Home Screen**) to run it in its own window. The installed app's icon
+  menu (right-click on desktop, long-press on Android) jumps straight to Overview, Accounts, Connections, Passkeys or About.
 
 ## Screenshots
 Sample data only.

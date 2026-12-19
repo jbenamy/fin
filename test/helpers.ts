@@ -11,4 +11,5 @@ export function useTempDb() {
   writeFileSync(join(web, "index.html"), "<!doctype html><title>Fin</title><script type=module src=/assets/app.js></script>");
   writeFileSync(join(web, "assets", "app.js"), "export {};");
   writeFileSync(join(web, "favicon.svg"), "<svg xmlns='http://www.w3.org/2000/svg'/>");
+  writeFileSync(join(web, "manifest.webmanifest"), "{}");
 }

@@ -60,7 +60,11 @@ export function sessionPasskey(req: Request, res?: Response): string | null {
 
 // Reachable without a session: the login page, the app's static files (one bundle for every page; no data in it),
 // and the auth API itself. Account data only ever comes from /api, which stays behind the session.
-const PUBLIC = new Set(["/login", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png"]);
+// The web app manifest and its icons are fetched without the session cookie, so they must be open for install to work.
+const PUBLIC = new Set([
+  "/login", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png",
+  "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png",
+]);
 
 /** Everything else needs a session: pages redirect to /login (keeping the address), the API answers 401. */
 export const requireSession: RequestHandler = (req, res, next) => {

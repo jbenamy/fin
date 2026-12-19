@@ -54,7 +54,7 @@ test("without a session: pages redirect to /login (keeping the address), the API
   // Plaid's OAuth return lands on /accounts?oauth_state_id=...; it must survive the trip through /login.
   assert.equal((await b.fetch("/accounts?oauth_state_id=abc")).headers.get("location"), "/login?next=%2Faccounts%3Foauth_state_id%3Dabc");
   // The login page is the app itself, so its bundle is public; account data only comes from the API.
-  for (const path of ["/login", "/assets/app.js", "/favicon.svg", "/healthz"]) {
+  for (const path of ["/login", "/assets/app.js", "/favicon.svg", "/manifest.webmanifest", "/healthz"]) {
     assert.equal((await b.fetch(path)).status, 200, path);
   }
   for (const path of ["/accounts", "/connections", "/passkeys", "/about"]) assert.equal((await b.fetch(path)).status, 302, path);
